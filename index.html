@@ -73,6 +73,56 @@ $("sel").onchange=draw;
 $("save").onclick=()=>prompt("전체를 복사해 메모하세요",JSON.stringify(done));
 $("load").onclick=()=>{const t=prompt("백업 내용을 붙여넣으세요");if(!t)return;try{done=JSON.parse(t)||{};draw()}catch(e){alert("올바른 백업이 아니에요")}};
 draw();
+let memo={};
+try{memo=JSON.parse(localStorage.getItem("memo"))||{}}catch(e){}
+const nav=document.createElement("div"),read=document.createElement("div"),about=document.createElement("div");
+document.body.prepend(nav);
+document.body.append(read,about);
+const old=$("save").parentNode;old.style.display="none";
+
+function show(v){
+  ["next","sel","list"].forEach(i=>$(i).style.display=v==0?"":"none");
+  read.style.display=v==1?"":"none";
+  about.style.display=v==2?"":"none";
+  if(v==1)drawRead();
+}
+["공략","읽은 책","소개"].forEach((t,v)=>el(nav,"button",t).onclick=()=>show(v));
+
+function drawRead(){
+  read.innerHTML="";
+  const l=K.flatMap(books).filter(b=>done[b.id]);
+  el(read,"h3","읽은 책 "+l.length+"권");
+  if(!l.length)el(read,"p","아직 없어요. 첫 권을 완독해 보세요.");
+  l.forEach(b=>{
+    el(read,"b",b.n+" ("+b.id.split("/")[0]+")");
+    const t=el(read,"textarea","");
+    t.value=memo[b.id]||"";
+    t.placeholder="감상평, 기억할 문장, 내 생각";
+    t.style.cssText="display:block;width:100%;box-sizing:border-box;height:90px;margin:6px 0 16px";
+    t.oninput=()=>{memo[b.id]=t.value;try{localStorage.setItem("memo",JSON.stringify(memo))}catch(e){}};
+  });
+}
+
+el(about,"h3","이 앱의 목표");
+el(about,"p","모든 분야의 뼈대를 깊게 익혀서, 어느 전공자와도 대화가 되고 필요하면 혼자 파고들 수 있는 사람 되기.");
+el(about,"h3","읽는 법");
+el(about,"p","1. 교양으로 흥미 붙이기 → 교과서 → 원전");
+el(about,"p","2. 교과서는 연습문제까지 풀기");
+el(about,"p","3. 읽고 나면 책을 덮고 내 말로 메모하기");
+el(about,"p","4. 완벽보다 꾸준히. 막히면 쉬운 책부터.");
+el(about,"h3","백업");
+const area=el(about,"textarea","");
+area.style.cssText="display:block;width:100%;height:90px";
+el(about,"button","백업 만들기").onclick=()=>{area.value=JSON.stringify({done,memo});area.select()};
+el(about,"button","복원하기").onclick=()=>{
+  try{
+    const d=JSON.parse(area.value);
+    done=d.done||d;memo=d.memo||memo;
+    localStorage.setItem("memo",JSON.stringify(memo));
+    draw();alert("복원했어요");
+  }catch(e){alert("백업 내용을 붙여넣어 주세요")}
+};
+show(0);
 </script>
 </body>
 </html>
