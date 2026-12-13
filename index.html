@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>지식 공략집</title>
+<style>
+body{font-family:sans-serif;max-width:480px;margin:auto;padding:16px;background:#fff;color:#222}
+button,select{font-size:14px;padding:10px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222}
+.book{display:block;width:100%;text-align:left;margin:4px 0}
+.done{background:#dcfce7}
+#next{background:#dbeafe;padding:14px;border-radius:12px;margin-bottom:12px}
+select{width:100%}
+</style>
+</head>
+<body>
+<h2 id="top"></h2>
+<div id="next"></div>
+<select id="sel"></select>
+<div id="list"></div>
+<p><button id="save">기록 백업</button> <button id="load">기록 복원</button></p>
+<script>
+// 분야:[교과서(뼈대), 교양(흥미), 원전(깊이)]
+const D={
+"배우는 법":["독서의 기술;어떻게 문제를 풀 것인가;논증의 기술;문장강화","어떻게 공부할 것인가;생각에 관한 생각;생각의 탄생;논리의 기술","방법서설;가난한 찰리의 연감"],
+"수학":["미분적분학(스튜어트);선형대수학(스트랭);이산수학(로젠);확률론 입문(블리츠스타인);통계학(프리드먼);해석학(루딘);현대대수학(더밋);위상수학(먼크레스)","수학이란 무엇인가;괴델의 증명;페르마의 마지막 정리;수학의 확실성","유클리드 원론"],
+"물리·우주":["일반물리학(할리데이);고전역학(테일러);전자기학(그리피스);양자역학(그리피스);열·통계물리(슈뢰더);현대 천체물리학(캐럴)","코스모스;파인만의 여섯 가지 물리 이야기;시간의 역사;QED;최초의 3분","프린키피아;상대성 이론(아인슈타인);파인만의 물리학 강의;실체에 이르는 길"],
+"화학·지구":["일반화학(줌달);유기화학(클레이든);물리화학(앳킨스);Understanding Earth;대기과학(월리스)","사라진 스푼;주기율표(레비);거의 모든 것의 역사;침묵의 봄","화학원론(라부아지에);지질학 원리(라이엘)"],
+"생명":["캠벨 생명과학;레닌저 생화학;세포분자생물학;유전학(피어스)","이기적 유전자;이중나선;유전자(무케르지);바이털 퀘스천;생명이란 무엇인가","종의 기원"],
+"의학":["해부학(그레이);가이턴 의학생리학;로빈스 병리학;굿맨·길먼 약리학;고디스 역학;해리슨 내과학","우리 몸 연대기;암: 만병의 황제의 역사;배드 사이언스;숨결이 바람 될 때","실험의학 연구 입문(베르나르)"],
+"컴퓨터·AI":["컴퓨터 시스템;알고리즘(CLRS);운영체제(OSTEP);컴퓨터 네트워킹;데이터베이스(실버샤츠);인공지능: 현대적 접근;Deep Learning","코드;인포메이션;괴델, 에셔, 바흐","SICP;섀넌의 통신 이론 논문;튜링의 계산 기계와 지능"],
+"공학":["회로이론(닐슨);마이크로 전자회로(세드라);신호와 시스템(오펜하임);열역학(첸겔);유체역학(화이트);재료역학(기어);재료과학(칼리스터);피드백 제어(프랭클린)","도구와 기계의 원리;인간과 공학 이야기;Thinking in Systems;디자인과 인간심리","건축십서"],
+"경제·경영":["맨큐의 경제학;미시경제학(베리언);거시경제학(블랑샤르);중급회계(키소);마케팅(코틀러);재무관리(브릴리)","랜덤워크 투자수업;혁신기업의 딜레마;Yes를 이끌어내는 협상법","국부론;자본론;고용·이자·화폐의 일반이론;노예의 길"],
+"정치·법·사회":["정치학(헤이우드);현대사회학(기든스);문화인류학(코탁);심리학(마이어스);법의 개념(하트)","슬픈 열대;언어본능;오리엔탈리즘;정의론","군주론;리바이어던;사회계약론;미국의 민주주의;전쟁론;프로테스탄트 윤리와 자본주의 정신;제2의 성"],
+"역사":["한국사신론;세계의 역사(맥닐);China: A New History;고고학(렌프루)","역사란 무엇인가;총, 균, 쇠;사피엔스;곰브리치 세계사","삼국사기;삼국유사;징비록;헤로도토스 역사;사기;역사서설;로마제국 쇠망사"],
+"철학·종교":["서양철학사(러셀);중국철학사(펑유란);세계종교사상사(엘리아데)","과학혁명의 구조;죽음의 수용소에서;천의 얼굴을 가진 영웅","국가;니코마코스 윤리학;명상록;논어;장자;우파니샤드;숫타니파타;성경;코란;에티카;순수이성비판;차라투스트라는 이렇게 말했다;철학적 탐구"],
+"문학":["문학이론입문(이글턴);한국문학통사(조동일)","토지;광장;난장이가 쏘아올린 작은 공;소년이 온다;백년의 고독;1984","길가메시 서사시;오디세이아;일리아스;신곡;햄릿;돈키호테;파우스트;카라마조프가의 형제들;안나 카레니나;구운몽"],
+"예술":["서양미술사(곰브리치);서양음악사(그라우트);조성음악의 화성;미술과 시각 지각","다른 방식으로 보기;음악의 즐거움;무량수전 배흘림기둥에 기대서서;색채의 예술","시학"]
+};
+const S=["교과서","교양","원전"],K=Object.keys(D);
+let done={};
+try{done=JSON.parse(localStorage.getItem("guide"))||{}}catch(e){}
+const $=i=>document.getElementById(i);
+const books=k=>D[k].flatMap((s,i)=>s.split(";").map(n=>({n,i,id:k+"/"+n})));
+K.forEach(k=>$("sel").add(new Option(k,k)));
+function el(p,tag,text){const e=document.createElement(tag);e.textContent=text;p.appendChild(e);return e}
+function toggle(id){done[id]?delete done[id]:done[id]=1;draw()}
+function draw(){
+  const all=K.flatMap(books),n=all.filter(b=>done[b.id]).length;
+  $("top").textContent="Lv."+(1+Math.floor(n/5))+" · "+n+" / "+all.length+"권";
+  const ratio=k=>books(k).filter(b=>done[b.id]).length/books(k).length;
+  const k=K.filter(k=>ratio(k)<1).sort((a,b)=>ratio(a)-ratio(b))[0];
+  $("next").innerHTML="";
+  if(k){
+    const l=books(k).filter(b=>!done[b.id]);
+    const first=[1,0,2].map(i=>l.find(b=>b.i===i)).find(Boolean);
+    el($("next"),"div","다음 책 ("+k+" · "+S[first.i]+")");
+    el($("next"),"h3",first.n);
+    el($("next"),"button","완독!").onclick=()=>toggle(first.id);
+  }else el($("next"),"div","전부 완독!");
+  const cur=$("sel").value;$("list").innerHTML="";
+  S.forEach((s,i)=>{
+    el($("list"),"h3",s);
+    books(cur).filter(b=>b.i===i).forEach(b=>{
+      const e=el($("list"),"button",(done[b.id]?"✅ ":"📖 ")+b.n);
+      e.className="book"+(done[b.id]?" done":"");e.onclick=()=>toggle(b.id);
+    });
+  });
+  try{localStorage.setItem("guide",JSON.stringify(done))}catch(e){}
+}
+$("sel").onchange=draw;
+$("save").onclick=()=>prompt("전체를 복사해 메모하세요",JSON.stringify(done));
+$("load").onclick=()=>{const t=prompt("백업 내용을 붙여넣으세요");if(!t)return;try{done=JSON.parse(t)||{};draw()}catch(e){alert("올바른 백업이 아니에요")}};
+draw();
+</script>
+</body>
+</html>
